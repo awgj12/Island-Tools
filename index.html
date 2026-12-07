@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Island Tools</title>
+<style>
+:root{--spring:cubic-bezier(.32,1.35,.4,1);--bg:#0b0b0f;--card:#17171d;--fg:#f2f2f7;--mut:#8e8e93;--acc:#0a84ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 60px;display:grid;gap:28px;grid-template-columns:minmax(300px,380px) 1fr;align-items:start}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:22px 0 10px}
+p.sub{color:var(--mut);margin:0 0 6px}
+/* phone */
+.phone{position:sticky;top:16px;width:100%;max-width:380px;aspect-ratio:9/16;margin:0 auto;border-radius:54px;border:10px solid #26262c;background:radial-gradient(120% 80% at 30% 0%,#2b3a67,#14142a 55%,#0a0a14);overflow:hidden;box-shadow:0 30px 80px #000a}
+.phone .clock{position:absolute;top:14px;left:34px;font-weight:600;font-size:15px}
+.phone .status{position:absolute;top:14px;right:30px;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center}
+.phone .home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:34%;height:5px;border-radius:5px;background:#fff8}
+.bigtime{position:absolute;top:22%;width:100%;text-align:center;font-size:76px;font-weight:700;letter-spacing:-2px;opacity:.92}
+.bigdate{position:absolute;top:17%;width:100%;text-align:center;font-weight:600;opacity:.8}
+/* island */
+.layer{position:absolute;top:11px;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:5;pointer-events:none}
+.island,.bubble{pointer-events:auto;background:#000;color:#fff;overflow:hidden;position:relative;cursor:pointer;
+ transition:width .55s var(--spring),height .55s var(--spring),border-radius .55s var(--spring),transform .4s var(--spring),opacity .3s;
+ will-change:width,height}
+.island{width:30%;height:34px;border-radius:20px}
+.bubble{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.2);position:absolute;right:calc(50% - 50% + 18px);top:0}
+.bubble.on{opacity:1;transform:scale(1)}
+.island:active{transform:scale(.97)}
+.inner{position:absolute;inset:0;opacity:1;transition:opacity .22s,filter .22s}
+.inner.swap{opacity:0;filter:blur(6px)}
+.cmp{display:flex;align-items:center;justify-content:space-between;height:100%;padding:0 12px}
+.exp{padding:16px 18px;height:100%}
+.row{display:flex;align-items:center;gap:12px}.sp{flex:1}
+.art{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#ff375f,#ff9f0a);flex:none}
+.art.s{width:24px;height:24px;border-radius:6px}
+.t1{font-weight:600;font-size:15px;white-space:nowrap}.t2{color:#9a9aa1;font-size:13px}
+.big{font-size:40px;font-weight:300;font-variant-numeric:tabular-nums}
+.btn{width:46px;height:46px;border-radius:50%;border:0;color:#fff;background:#2c2c31;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.btn:active{transform:scale(.9)}
+.btn.g{background:#30d158}.btn.r{background:#ff453a}.btn.o{background:#ff9f0a}.btn.p{background:#fff;color:#000}
+.wave{display:flex;gap:2px;align-items:center;height:18px}
+.wave i{width:3px;background:#ff375f;border-radius:2px;animation:w 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}.wave i:nth-child(5){animation-delay:.6s}
+.paused .wave i{animation-play-state:paused}
+@keyframes w{0%,100%{height:4px}50%{height:18px}}
+.bar{height:5px;border-radius:5px;background:#3a3a3f;overflow:hidden;margin:12px 0 4px}.bar b{display:block;height:100%;background:#fff;width:0}
+.ring{width:22px;height:22px;border-radius:50%;border:3px solid #ff9f0a;border-top-color:transparent;animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse{width:10px;height:10px;border-radius:50%;background:#ff453a;animation:pu 1s infinite}
+@keyframes pu{50%{opacity:.25}}
+.face{width:26px;height:26px;border:2.5px solid #30d158;border-radius:9px;animation:pop .6s var(--spring)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.glow{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .4s}
+/* panel */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid #24242c;border-radius:16px;padding:14px;cursor:pointer;color:var(--fg);text-align:left;font:inherit;transition:transform .15s,border-color .2s}
+.tile:hover{border-color:#3a3a46}.tile:active{transform:scale(.97)}
+.tile b{display:block;font-size:20px;margin-bottom:6px}.tile span{color:var(--mut);font-size:12px}
+.set{background:var(--card);border-radius:16px;padding:6px 14px}
+.set label{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #24242c;gap:12px}
+.set label:last-child{border:0}
+input[type=range]{width:50%}
+.sw{appearance:none;width:46px;height:28px;border-radius:20px;background:#3a3a3f;position:relative;cursor:pointer;transition:.25s;flex:none}
+.sw:checked{background:#30d158}.sw:after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.25s var(--spring)}
+.sw:checked:after{left:20px}
+input[type=text]{background:#0f0f14;border:1px solid #2a2a33;color:#fff;border-radius:10px;padding:8px 10px;font:inherit;width:55%}
+.note{color:var(--mut);font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div>
+  <div class="phone" id="phone">
+   <div class="clock" id="clk">9:41</div>
+   <div class="status"><span id="batTxt">100%</span><span>●●●</span></div>
+   <div class="bigdate" id="dt"></div><div class="bigtime" id="bt"></div>
+   <div class="layer"><div class="island" id="island"><div class="inner" id="inner"></div></div><div class="bubble" id="bubble"></div></div>
+   <div class="home"></div>
+  </div>
+ </div>
+ <div>
+  <h1>Island Tools</h1>
+  <p class="sub">A Dynamic Island with live activities, spring animations and a queue. Tap the island to expand / collapse. Long-press to dismiss.</p>
+
+  <h2>Live activities</h2>
+  <div class="grid" id="tiles"></div>
+
+  <h2>Settings</h2>
+  <div class="set">
+   <label>Island scale <input type="range" id="scale" min="80" max="130" value="100"></label>
+   <label>Auto-expand on new activity <input type="checkbox" class="sw" id="autoExp" checked></label>
+   <label>Haptics (vibrate) <input type="checkbox" class="sw" id="hap" checked></label>
+   <label>Use real battery status <input type="checkbox" class="sw" id="realBat" checked></label>
+   <label>Notification text <input type="text" id="ntext" value="Hey, are we still on for tonight?"></label>
+   <label>Timer minutes <input type="range" id="tmin" min="1" max="60" value="5"><span id="tminv">5</span></label>
+  </div>
+  <p class="note">This is a web app: the island lives inside the phone preview. A system-wide island over other Android apps needs a native app (Accessibility / overlay permission).</p>
+ </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const island=$('#island'),inner=$('#inner'),bubble=$('#bubble'),phone=$('#phone');
+const S={acts:[],expanded:false,bat:{level:1,charging:false},scale:1};
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>{s=Math.max(0,Math.floor(s));return pad(Math.floor(s/60))+':'+pad(s%60)};
+const wave='<div class="wave"><i></i><i></i><i></i><i></i><i></i></div>';
+const hap=p=>{if($('#hap').checked&&navigator.vibrate)navigator.vibrate(p)};
+let uid=0;
+
+/* ---- activity definitions ----
+ compact(a) -> [leftHTML,rightHTML]   expanded(a) -> [html,height]   tick(a,root)  */
+const D={
+ music:{name:'Music',icon:'♫',desc:'Now playing',
+  init:()=>({t:0,len:214,playing:true,title:'Midnight Drive',artist:'Neon Coast'}),
+  compact:a=>['<div class="art s"></div>',wave],
+  expanded:a=>[`<div class="exp ${a.playing?'':'paused'}"><div class="row"><div class="art"></div><div><div class="t1">${a.title}</div><div class="t2">${a.artist}</div></div><div class="sp"></div>${wave}</div>
+   <div class="bar"><b data-k="bar"></b></div><div class="row t2"><span data-k="cur">0:00</span><span class="sp"></span><span>-<span data-k="rem"></span></span></div>
+   <div class="row" style="justify-content:center;gap:26px;margin-top:6px"><button class="btn" data-a="prev">⏮</button><button class="btn p" data-a="play">${a.playing?'❚❚':'▶'}</button><button class="btn" data-a="next">⏭</button></div></div>`,168],
+  tick(a,r,dt){if(a.playing)a.t=(a.t+dt)%a.len;const b=r.querySelector('[data-k=bar]');if(b){b.style.width=a.t/a.len*100+'%';r.querySelector('[data-k=cur]').textContent=fmt(a.t);r.querySelector('[data-k=rem]').textContent=fmt(a.len-a.t)}},
+  act(a,k){if(k=='play'){a.playing=!a.playing}if(k=='prev')a.t=0;if(k=='next'){a.t=0;a.title=['Midnight Drive','Glass Hours','Low Tide'][Math.floor(Math.random()*3)]}return true}},
+ timer:{name:'Timer',icon:'⏱',desc:'Countdown',
+  init:()=>({left:(+$('#tmin').value)*60,total:(+$('#tmin').value)*60,run:true}),
+  compact:a=>['<div class="ring"></div>',`<span style="color:#ff9f0a;font-variant-numeric:tabular-nums" data-k="time">${fmt(a.left)}</span>`],
+  expanded:a=>[`<div class="exp"><div class="row"><div class="ring"></div><div class="t2">Timer</div></div><div class="big" style="color:#ff9f0a" data-k="time">${fmt(a.left)}</div>
+   <div class="row" style="margin-top:4px"><button class="btn o" data-a="pause">${a.run?'❚❚':'▶'}</button><div class="sp"></div><button class="btn r" data-a="stop">✕</button></div></div>`,176],
+  tick(a,r,dt){if(a.run)a.left-=dt;if(a.left<=0){notify('Timer done','Your timer finished.');dismiss(a.id);return}r.querySelectorAll('[data-k=time]').forEach(e=>e.textContent=fmt(a.left))},
+  act(a,k){if(k=='pause')a.run=!a.run;if(k=='stop'){dismiss(a.id);return false}return true}},
+ call:{name:'Call',icon:'☎',desc:'Incoming call',
+  init:()=>({state:'ring',t:0,name:'Alex Morgan'}),
+  compact:a=>['<span style="color:#30d158">☎</span>',a.state=='ring'?'<span class="t2">Incoming</span>':`<span style="color:#30d158" data-k="time">${fmt(a.t)}</span>`],
+  expanded:a=>a.state=='ring'?[`<div class="exp"><div class="row"><div class="art" style="background:#5e5ce6;border-radius:50%"></div><div><div class="t1">${a.name}</div><div class="t2">mobile</div></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn r" data-a="end">✕</button><div class="sp"></div><button class="btn g" data-a="acc">☎</button></div></div>`,150]
+   :[`<div class="exp"><div class="row"><div class="art" style="background:#5e5ce6;border-radius:50%"></div><div><div class="t1">${a.name}</div><div class="t2" data-k="time">${fmt(a.t)}</div></div><div class="sp"></div>${wave}</div>
+    <div class="row" style="margin-top:14px"><button class="btn" data-a="mute">🎙</button><div class="sp"></div><button class="btn r" data-a="end">✕</button></div></div>`,150],
+  tick(a,r,dt){if(a.state=='on')a.t+=dt;r.querySelectorAll('[data-k=time]').forEach(e=>e.textContent=fmt(a.t))},
+  act(a,k){if(k=='acc'){a.state='on';hap(30)}if(k=='end'){dismiss(a.id);return false}return true}},
+ charge:{name:'Charging',icon:'⚡',desc:'Plug in',auto:4000,
+  init:()=>({}),compact:a=>['<span style="color:#30d158">⚡</span>',`<span style="color:#30d158">${Math.round(S.bat.level*100)}%</span>`],
+  expanded:a=>[`<div class="exp"><div class="row"><div class="t1" style="font-size:22px;color:#30d158">⚡ Charging</div><div class="sp"></div><div class="big" style="font-size:30px">${Math.round(S.bat.level*100)}%</div></div>
+   <div class="bar" style="height:10px"><b style="width:${S.bat.level*100}%;background:#30d158"></b></div></div>`,100]},
+ lowbat:{name:'Low battery',icon:'🪫',desc:'20% warning',auto:4500,
+  init:()=>({}),compact:a=>['<span style="color:#ff453a">▭</span>','<span style="color:#ff453a">20%</span>'],
+  expanded:a=>[`<div class="exp"><div class="row"><div class="t1" style="font-size:20px;color:#ff453a">Low Battery</div><div class="sp"></div><div class="big" style="font-size:30px">20%</div></div><div class="t2">Plug in to keep going.</div><div class="bar"><b style="width:20%;background:#ff453a"></b></div></div>`,110]},
+ airdrop:{name:'AirDrop',icon:'📡',desc:'Receive file',auto:6000,
+  init:()=>({}),compact:a=>['<span style="color:#0a84ff">◉</span>','<span class="t2">AirDrop</span>'],
+  expanded:a=>[`<div class="exp"><div class="row"><div class="art" style="background:#0a84ff"></div><div><div class="t1">Sam wants to share</div><div class="t2">IMG_2041.jpg</div></div></div><div class="row" style="margin-top:12px"><button class="btn" data-a="x">Decline</button><div class="sp"></div><button class="btn p" data-a="x" style="width:auto;border-radius:23px;padding:0 20px;font-size:15px">Accept</button></div></div>`,140],
+  act(a,k){dismiss(a.id);return false}},
+ nav:{name:'Navigation',icon:'➤',desc:'Turn-by-turn',
+  init:()=>({d:400}),compact:a=>['<span style="color:#30d158">➤</span>',`<span data-k="d">${Math.round(a.d)} m</span>`],
+  expanded:a=>[`<div class="exp"><div class="row"><div style="font-size:34px;color:#30d158">↱</div><div><div class="t1">Turn right on Main St</div><div class="t2"><span data-k="d">${Math.round(a.d)} m</span> · 12 min</div></div></div><div class="bar"><b style="width:35%;background:#30d158"></b></div></div>`,110],
+  tick(a,r,dt){a.d=a.d>10?a.d-dt*8:400;r.querySelectorAll('[data-k=d]').forEach(e=>e.textContent=Math.round(a.d)+' m')}},
+ notif:{name:'Notification',icon:'💬',desc:'Message banner',auto:5000,
+  init:()=>({}),compact:a=>['<span>💬</span>','<span class="t2">Maya</span>'],
+  expanded:a=>[`<div class="exp"><div class="row"><div class="art" style="background:#bf5af2;border-radius:50%"></div><div><div class="t1">Maya</div><div class="t2" style="color:#ddd">${$('#ntext').value.replace(/</g,'&lt;')}</div></div></div></div>`,92]},
+ rec:{name:'Recording',icon:'⏺',desc:'Mic in use',
+  init:()=>({t:0}),compact:a=>['<div class="pulse"></div>',`<span class="t2" data-k="time">${fmt(a.t)}</span>`],
+  expanded:a=>[`<div class="exp"><div class="row"><div class="pulse"></div><div class="t1">Recording</div><div class="sp"></div><span data-k="time" class="t1">${fmt(a.t)}</span></div><div class="row" style="margin-top:12px"><div class="sp"></div><button class="btn r" data-a="stop">■</button></div></div>`,108],
+  tick(a,r,dt){a.t+=dt;r.querySelectorAll('[data-k=time]').forEach(e=>e.textContent=fmt(a.t))},
+  act(a,k){dismiss(a.id);return false}},
+ silent:{name:'Silent mode',icon:'🔕',desc:'Ring / silent',auto:2200,
+  init:()=>({}),compact:a=>['<span style="color:#ff9f0a">🔕</span>','<span style="color:#ff9f0a">Silent</span>'],
+  expanded:a=>[`<div class="exp"><div class="row"><div style="font-size:26px">🔕</div><div class="t1" style="font-size:18px;color:#ff9f0a">Silent Mode On</div></div></div>`,70]},
+ faceid:{name:'Face ID',icon:'🙂',desc:'Unlock',auto:1800,
+  init:()=>({}),compact:a=>['<div class="face"></div>',''],
+  expanded:a=>[`<div class="exp" style="display:flex;align-items:center;justify-content:center;gap:12px"><div class="face" style="width:34px;height:34px"></div><div class="t1" style="color:#30d158">Unlocked</div></div>`,80]}
+};
+
+/* ---- core ---- */
+function start(type){
+  const d=D[type];
+  if(['music','timer','call','nav','rec'].includes(type)){const ex=S.acts.find(a=>a.type==type);if(ex){dismiss(ex.id);}}
+  const a=Object.assign({id:++uid,type},d.init());S.acts.push(a);
+  if(d.auto)setTimeout(()=>dismiss(a.id),d.auto+ (S.expanded?0:0));
+  S.expanded=$('#autoExp').checked||type=='call';
+  hap(type=='call'?[60,40,60]:15);render();
+}
+function dismiss(id){const i=S.acts.findIndex(a=>a.id==id);if(i<0)return;S.acts.splice(i,1);S.expanded=false;render()}
+const top=()=>S.acts[S.acts.length-1];
+const W=()=>phone.clientWidth-20; // inner width
+function render(){
+  const a=top(),sc=S.scale,pw=phone.clientWidth;
+  const base=pw*.30;
+  island.style.transform='';
+  let w,h,r,html;
+  if(!a){w=base;h=34;r=20;html=''}
+  else{
+    const d=D[a.type];
+    if(S.expanded){const [x,hh]=d.expanded(a);html=x;w=Math.min(pw-24,360)*sc;h=hh*sc;r=Math.min(44,h/2.2)}
+    else{const [l,rt]=d.compact(a);html=`<div class="cmp"><div>${l}</div><div class="t1" style="font-size:14px">${rt}</div></div>`;w=Math.min(pw*.62,230)*sc;h=36*sc;r=22}
+  }
+  if(a)w=Math.max(w,base);
+  inner.classList.add('swap');
+  setTimeout(()=>{inner.innerHTML=html;inner.classList.remove('swap');bind()},110);
+  island.style.width=w+'px';island.style.height=h+'px';island.style.borderRadius=r+'px';
+  // bubble for second activity
+  const b=S.acts[S.acts.length-2];
+  if(b&&!S.expanded){bubble.innerHTML=`<span style="font-size:16px">${D[b.type].icon}</span>`;bubble.classList.add('on');bubble.style.left=`calc(50% + ${w/2+8}px)`;bubble.style.right='auto';bubble.dataset.id=b.id}
+  else bubble.classList.remove('on');
+}
+function bind(){
+  inner.querySelectorAll('[data-a]').forEach(btn=>btn.onclick=e=>{
+    e.stopPropagation();const a=top();if(!a)return;const d=D[a.type];hap(10);
+    const keep=d.act?d.act(a,btn.dataset.a):true;if(keep)render();
+  });
+}
+/* tap = toggle, long-press = dismiss */
+let lp;
+island.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;if(top()){dismiss(top().id);hap(25)}},650)});
+island.addEventListener('pointerup',e=>{if(lp){clearTimeout(lp);if(e.target.closest('[data-a]'))return;if(top()){S.expanded=!S.expanded;hap(8);render()}}});
+island.addEventListener('pointerleave',()=>clearTimeout(lp));
+bubble.onclick=()=>{const i=S.acts.findIndex(a=>a.id==bubble.dataset.id);if(i>=0){const [x]=S.acts.splice(i,1);S.acts.push(x);S.expanded=false;render()}};
+
+/* ticking */
+let last=performance.now();
+setInterval(()=>{const n=performance.now(),dt=(n-last)/1000;last=n;
+  [...S.acts].forEach(a=>{const d=D[a.type];if(d.tick)d.tick(a,a===top()?inner:document.createElement('div'),dt)});
+  const t=new Date();$('#clk').textContent=t.getHours()+':'+pad(t.getMinutes());
+  $('#bt').textContent=t.getHours()+':'+pad(t.getMinutes());
+  $('#dt').textContent=t.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+},250);
+
+/* tiles + settings */
+const tiles=$('#tiles');
+Object.entries(D).forEach(([k,d])=>{const b=document.createElement('button');b.className='tile';b.innerHTML=`<b>${d.icon}</b>${d.name}<br><span>${d.desc}</span>`;b.onclick=()=>start(k);tiles.appendChild(b)});
+const clr=document.createElement('button');clr.className='tile';clr.innerHTML='<b>✕</b>Clear all<br><span>Dismiss everything</span>';clr.onclick=()=>{S.acts=[];S.expanded=false;render()};tiles.appendChild(clr);
+$('#scale').oninput=e=>{S.scale=e.target.value/100;render()};
+$('#tmin').oninput=e=>$('#tminv').textContent=e.target.value;
+window.addEventListener('resize',render);
+function notify(t,b){start('notif');try{if('Notification'in window&&Notification.permission=='granted')new Notification(t,{body:b})}catch(e){}}
+
+/* real battery */
+if(navigator.getBattery){navigator.getBattery().then(b=>{
+  const upd=()=>{S.bat={level:b.level,charging:b.charging};$('#batTxt').textContent=Math.round(b.level*100)+'%'};upd();
+  b.addEventListener('chargingchange',()=>{upd();if($('#realBat').checked&&b.charging)start('charge')});
+  b.addEventListener('levelchange',()=>{upd();if($('#realBat').checked&&b.level<=.2&&b.level>.19)start('lowbat')});
+})}
+render();
+</script>
+</body>
+</html>
